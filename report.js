@@ -1,10 +1,4 @@
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-const availability = document.getElementById("availability");
-const button = document.getElementById("run");
-const statusLine = document.getElementById("status");
-let engine;
-let hasPlan = false;
-
 async function loadEngine() {
   if (!window.loadPyodide) {
     await new Promise((resolve, reject) => {
@@ -19,7 +13,7 @@ async function loadEngine() {
     });
   }
 
-  const names = ["decision_rules.py", "ranking.py", "demo.py"];
+  const names = ["decision_rules.py", "ranking.py", "day_plan.py"];
   const [python, sources] = await Promise.all([
     window.loadPyodide({indexURL: runtimeURL}),
     Promise.all(names.map(async (name) => {
@@ -32,60 +26,45 @@ async function loadEngine() {
   python.runPython([
     "import json, sys",
     "sys.path.insert(0, '.')",
-    "from demo import inspection_plan",
-    "def run_report(choice):",
-    "    availability = {'yes': True, 'no': False, 'unknown': None}[choice]",
-    "    return json.dumps(inspection_plan(availability))",
+    "from day_plan import schedule",
+    "def run_report(jules, river):",
+    "    return json.dumps(schedule(jules, river))",
   ].join("\n"));
   return python.globals.get("run_report");
 }
 
-function showPlan(plan, choice) {
-  const placed = plan.engineer !== null;
-  document.getElementById("assigned").textContent = placed ? "1" : "0";
-  document.getElementById("held").textContent = placed ? "0" : "1";
-  document.getElementById("drive").textContent = plan.drive_minutes + " min";
-  const tag = document.getElementById("tag");
-  tag.textContent = placed ? "Assigned to " + plan.engineer : "Held";
-  tag.classList.toggle("placed", placed);
-  const specialist = {
-    yes: "Jules is qualified, available and eighteen minutes away.",
-    no: "Jules is qualified and unavailable.",
-    unknown: "Jules is qualified and availability still needs confirmation.",
-  };
-  document.getElementById("reason").textContent =
-    "River is four minutes away and lacks the inspection qualification. " + specialist[choice];
+const el = id => document.getElementById(id);
+let engine, plan, changes = new Map();
+const time = minute => String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
+function review(only) {
+  const mode = el("filter").value;
+  const rows = plan.jobs.filter(j => only ? j.id===only : mode==="All jobs" || (mode==="Held jobs" ? !j.engineer : changes.has(j.id)));
+  el("review").innerHTML = rows.map(j => '<div class="record"><b>'+j.id+'</b><span>'+j.task+' · '+j.site+'</span><span>'+time(j.start)+'–'+time(j.end)+'</span><span>'+(changes.get(j.id) || j.engineer || j.reason)+'</span></div>').join("") || "<p>No jobs in this view.</p>";
 }
-
-async function runPlan() {
-  const choice = availability.value;
-  button.disabled = true;
-  availability.disabled = true;
-  statusLine.textContent = "Running Python eligibility checks…";
+function draw() {
+  const placed=plan.jobs.filter(j=>j.engineer);
+  el("metrics").innerHTML=Object.entries({"SERVICE CALLS":plan.jobs.length,"PLACED":placed.length,"HELD":plan.jobs.length-placed.length,"TRAVEL MIN":placed.reduce((n,j)=>n+j.drive,0)}).map(([k,v])=>'<div><label>'+k+'</label><strong>'+v+'</strong></div>').join("");
+  const times=[...new Set(plan.jobs.map(j=>j.start))];
+  el("board").innerHTML='<div class="lane"><span>Crew</span>'+times.map(t=>'<span>'+time(t)+'</span>').join("")+'</div>'+plan.crew.map(name=>'<div class="lane"><b>'+name+'</b>'+times.map(t=>{
+    const j=placed.find(x=>x.engineer===name&&x.start===t);
+    return '<div class="slot">'+(j?'<button class="ticket '+j.skill+'" data-job="'+j.id+'">'+j.id+'<small>'+j.site+'</small></button>':'')+'</div>';
+  }).join("")+'</div>').join(""); review();
+}
+async function run() {
+  const inputs=[el("run"),el("jules"),el("river")]; inputs.forEach(x=>x.disabled=true);
   try {
-    if (!engine) engine = await loadEngine();
-    showPlan(JSON.parse(engine(choice)), choice);
-    statusLine.textContent = hasPlan ? "Plan updated · Python checks complete."
-      : "Initial plan · Change availability and rerun.";
-    hasPlan = true;
-    button.textContent = "Rerun plan";
-  } catch (error) {
-    if (engine) engine.destroy();
-    engine = undefined;
-    statusLine.textContent = "The plan could not run. Check your connection and retry.";
-    button.textContent = "Retry plan";
-    console.error(error);
-  } finally {
-    button.disabled = false;
-    availability.disabled = false;
-  }
+    if (!engine) engine=await loadEngine();
+    const next=JSON.parse(engine(el("jules").selectedIndex===1,el("river").selectedIndex===1));
+    changes=new Map();
+    if(plan) for(const j of next.jobs){const old=plan.jobs.find(x=>x.id===j.id);if(old.engineer!==j.engineer)changes.set(j.id,(old.engineer||"Held")+" → "+(j.engineer||"Held"));}
+    el("filter").value=plan?"Changed jobs":"Held jobs";
+    el("status").textContent=plan?changes.size+" assignments changed since the last run.":"Initial plan ready.";
+    plan=next;draw();
+  } catch(e){console.error(e);el("status").textContent="Could not run Python. Retry the plan.";}
+  finally {inputs.forEach(x=>x.disabled=false);}
 }
-
-availability.addEventListener("change", () => {
-  statusLine.textContent = "Rerun the plan to apply this availability.";
-});
-document.getElementById("planner").addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (!button.disabled) runPlan();
-});
-runPlan();
+el("run").onclick=run;
+el("filter").onchange=()=>plan&&review();
+el("board").onclick=e=>{const job=e.target.closest("[data-job]");if(job){el("filter").value="All jobs";review();const row=[...el("review").children].find(r=>r.firstChild.textContent===job.dataset.job);row.scrollIntoView({block:"center"});row.style.background="#e0f1eb";}};
+for (const id of ["river","jules"]) el(id).onchange=()=>el("status").textContent="Crew record changed. Rerun to apply.";
+run();
