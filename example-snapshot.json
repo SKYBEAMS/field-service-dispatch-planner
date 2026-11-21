@@ -25,7 +25,8 @@
       "skill": "Service",
       "site": "Cedar mill",
       "start": 480,
-      "end": 530
+      "end": 530,
+      "tough": true
     },
     {
       "id": "FS-104",
@@ -65,7 +66,8 @@
       "skill": "Service",
       "site": "West yard",
       "start": 570,
-      "end": 620
+      "end": 620,
+      "tough": true
     },
     {
       "id": "FS-109",
@@ -105,7 +107,8 @@
       "skill": "Service",
       "site": "North quay",
       "start": 660,
-      "end": 710
+      "end": 710,
+      "tough": true
     },
     {
       "id": "FS-114",
@@ -145,7 +148,8 @@
       "skill": "Service",
       "site": "East works",
       "start": 750,
-      "end": 800
+      "end": 800,
+      "tough": true
     },
     {
       "id": "FS-119",
@@ -185,7 +189,8 @@
       "skill": "Service",
       "site": "Lake depot",
       "start": 840,
-      "end": 890
+      "end": 890,
+      "tough": true
     },
     {
       "id": "FS-124",
@@ -225,7 +230,8 @@
       "skill": "Service",
       "site": "Crown court",
       "start": 930,
-      "end": 980
+      "end": 980,
+      "tough": true
     },
     {
       "id": "FS-129",

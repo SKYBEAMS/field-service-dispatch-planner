@@ -30,3 +30,40 @@ class DayRules(unittest.TestCase):
         balanced = schedule(True, True, dict(DEFAULTS, assignment="balanced"))["jobs"]
         self.assertNotEqual([j["engineer"] for j in nearest], [j["engineer"] for j in balanced])
         self.assertTrue(all(j["engineer"] == "River" for j in balanced if j["skill"] == "Controls"))
+
+    def test_whole_day_goals_on_the_same_bookings(self):
+        def run(mode):
+            jobs = schedule(True, True, {"assignment": mode, "travel_limit": 15})["jobs"]
+            return sum(bool(j["engineer"]) for j in jobs), sum(j["drive"] for j in jobs)
+        self.assertEqual(run("nearest"), (27, 232))
+        self.assertEqual(run("coverage"), (28, 256))
+        self.assertEqual(run("fuel"), (28, 232))
+        self.assertEqual(run("fuel"), run("fuel"))
+
+    def test_named_exception_only_relaxes_experience(self):
+        day = {"date": "2026-06-16", "river": False, "jules": False, "jobs": [
+            {"id": "A", "task": "Panel rebuild", "skill": "Controls", "site": "Lake depot",
+             "start": 480, "end": 530, "tough": True}]}
+        rules = {"assignment": "fuel", "tough_year": 3, "exceptions": ["River"]}
+        def first(verified, **overrides):
+            return schedule(False, verified, {**rules, **overrides}, day)["jobs"][0]
+        self.assertIsNone(first(True, exceptions=["Morgan"])["engineer"])
+        self.assertIsNone(first(False)["engineer"])
+        self.assertTrue(first(True)["exception_used"])
+        self.assertEqual(first(True)["engineer"], "River")
+        day["jobs"][0]["end"] = 1100
+        self.assertIsNone(first(True)["engineer"])
+
+    def test_old_snapshots_and_saved_policies(self):
+        from day_plan import sample_day
+        day = sample_day()
+        for job in day["jobs"]:
+            job.pop("tough")
+        old_rules = {k: DEFAULTS[k] for k in ("assignment", "max_calls", "travel_limit", "shift_end")}
+        self.assertEqual(schedule(True, True, old_rules, day), schedule(True, True, snapshot=day))
+        self.assertFalse(any(j["tough"] for j in schedule(snapshot=day)["jobs"]))
+        with self.assertRaises(ValueError):
+            schedule(rules={"exceptions": ["Unlisted"]})
+        day["jobs"][0]["tough"] = "false"
+        with self.assertRaises(ValueError):
+            schedule(snapshot=day)

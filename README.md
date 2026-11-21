@@ -4,12 +4,34 @@
 
 [![Open the 30-job dispatch board](day-board.jpg)](https://skybeams.github.io/field-service-dispatch-planner/)
 
-Review 30 booked appointments across six technicians. Bring Jules on shift or verify River’s controls certificate, rerun the day and clear held appointments.
+Dispatch 30 booked customer calls across six technicians. Bring Jules on shift, verify River’s controls certificate and rerun. Open any ticket to see who took it and why a tough-job exception applied.
 
-The browser runs [the day planner](day_plan.py) in Python. It checks availability, skill, travel time and overlapping appointments, then calls the shared [eligibility](decision_rules.py) and [ranking](ranking.py) modules. This fictional scenario uses fixed booking times, estimated travel between site zones and pre-cleared values for the other gates. It uses a greedy assignment in booking order.
+## Try the operating choices
 
-Operating rules control assignment order (nearest eligible technician or least-loaded eligible technician, with travel as the tie-breaker), maximum calls, maximum travel per leg and shift end. Rerun to preview, then save the applied rules as browser defaults. Import the [example snapshot](example-snapshot.json) to try a second day. Crew facts come from each snapshot. Appointment times, qualifications, travel feasibility and overlap checks stay enforced.
+With both crew corrections applied, open **Operating rules** and set **Maximum drive per call** to **15 minutes**. Rerun after each choice.
 
-The original [single-call replay](demo.py) is available locally. Run the checks with `python -m unittest -v`.
+| Planning goal | Customers served | Estimated drive |
+| --- | ---: | ---: |
+| Nearest technician | 27 | 232 min |
+| Serve the most customers | 28 | 256 min |
+| Save fuel at equal coverage | 28 | 232 min |
+
+Each appointment in this fixture represents one customer. Coverage and fuel goals compare the same set of complete plans. Both favor more calls placed. Coverage then favors an even workload. Fuel favors less driving, measured in estimated minutes between site zones, including the first outbound leg. The search compares bounded alternatives and two greedy baselines. It does not certify a global optimum or measure fuel consumption.
+
+Try **Tough jobs require → Year 3 or higher**, select an individual under **Experience exceptions**, and rerun. Every exception used is marked on its ticket. The approval only covers the dispatcher’s experience threshold for bookings marked `"tough": true`. The technician still needs the right skill, availability, travel time and spare capacity. Earlier snapshots without the flag are treated as ordinary bookings.
+
+Choose **Save as defaults** after a run to keep the operating rules and named roster in this browser. A new [daily snapshot](example-snapshot.json) supplies its own bookings and crew corrections. **Clear defaults** removes the saved policy.
+
+## What carried over from the original report
+
+| Decision | Public board |
+| --- | --- |
+| Resolve eligibility before assigning work | The Python planner checks skill or verified specialist qualification, shift availability, tough-job policy, shift end, daily cap, journey feasibility and overlap. Held calls show the blocker. |
+| Protect coverage before comparing travel | The two day-wide goals compare placed calls before drive time. The original also protected emergencies, leaks, due dates and customer commitments. This fixture contains fixed appointments. |
+| Approve exceptions narrowly | The original required a specific engineer/job approval for restricted-site work. Here the dispatcher can save a named roster for a distinct general tough-job experience rule. |
+| Prefer employees at equal coverage | The original weighed contractor use before travel. The six-person public roster contains employees only. |
+| Hold unresolved hazards and working-time facts | The original evaluated hazard clearance, ticket expiry, last finish/rest, continuous duty and dated overtime consent. This fictional snapshot supplies no such records. Those gates are assumed cleared here. |
+
+The [day planner](day_plan.py) runs directly in Python in the browser. The original public [single-call replay](demo.py) also exercises the shared [ranking](ranking.py) module. Run the checks with `python -m unittest -v`.
 
 Built by Kyle Spivey.
