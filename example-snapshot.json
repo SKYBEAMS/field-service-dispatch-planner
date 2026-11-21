@@ -1,0 +1,247 @@
+{
+  "date": "2026-06-16",
+  "jules": true,
+  "river": false,
+  "jobs": [
+    {
+      "id": "FS-101",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "North quay",
+      "start": 480,
+      "end": 530
+    },
+    {
+      "id": "FS-102",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "Orchard hall",
+      "start": 480,
+      "end": 530
+    },
+    {
+      "id": "FS-103",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "Cedar mill",
+      "start": 480,
+      "end": 530
+    },
+    {
+      "id": "FS-104",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Lake depot",
+      "start": 480,
+      "end": 530
+    },
+    {
+      "id": "FS-105",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "Pier nine",
+      "start": 480,
+      "end": 530
+    },
+    {
+      "id": "FS-106",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "East works",
+      "start": 570,
+      "end": 620
+    },
+    {
+      "id": "FS-107",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "Park house",
+      "start": 570,
+      "end": 620
+    },
+    {
+      "id": "FS-108",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "West yard",
+      "start": 570,
+      "end": 620
+    },
+    {
+      "id": "FS-109",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Crown court",
+      "start": 570,
+      "end": 620
+    },
+    {
+      "id": "FS-110",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "Union market",
+      "start": 570,
+      "end": 620
+    },
+    {
+      "id": "FS-111",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "Lake depot",
+      "start": 660,
+      "end": 710
+    },
+    {
+      "id": "FS-112",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "Pier nine",
+      "start": 660,
+      "end": 710
+    },
+    {
+      "id": "FS-113",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "North quay",
+      "start": 660,
+      "end": 710
+    },
+    {
+      "id": "FS-114",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Orchard hall",
+      "start": 660,
+      "end": 710
+    },
+    {
+      "id": "FS-115",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "Cedar mill",
+      "start": 660,
+      "end": 710
+    },
+    {
+      "id": "FS-116",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "Crown court",
+      "start": 750,
+      "end": 800
+    },
+    {
+      "id": "FS-117",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "Union market",
+      "start": 750,
+      "end": 800
+    },
+    {
+      "id": "FS-118",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "East works",
+      "start": 750,
+      "end": 800
+    },
+    {
+      "id": "FS-119",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Park house",
+      "start": 750,
+      "end": 800
+    },
+    {
+      "id": "FS-120",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "West yard",
+      "start": 750,
+      "end": 800
+    },
+    {
+      "id": "FS-121",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "Orchard hall",
+      "start": 840,
+      "end": 890
+    },
+    {
+      "id": "FS-122",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "Cedar mill",
+      "start": 840,
+      "end": 890
+    },
+    {
+      "id": "FS-123",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "Lake depot",
+      "start": 840,
+      "end": 890
+    },
+    {
+      "id": "FS-124",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Pier nine",
+      "start": 840,
+      "end": 890
+    },
+    {
+      "id": "FS-125",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "North quay",
+      "start": 840,
+      "end": 890
+    },
+    {
+      "id": "FS-126",
+      "task": "Compressor inspection",
+      "skill": "Cooling",
+      "site": "Park house",
+      "start": 930,
+      "end": 980
+    },
+    {
+      "id": "FS-127",
+      "task": "Panel calibration",
+      "skill": "Controls",
+      "site": "West yard",
+      "start": 930,
+      "end": 980
+    },
+    {
+      "id": "FS-128",
+      "task": "Pump service",
+      "skill": "Service",
+      "site": "Crown court",
+      "start": 930,
+      "end": 980
+    },
+    {
+      "id": "FS-129",
+      "task": "Valve inspection",
+      "skill": "Service",
+      "site": "Union market",
+      "start": 930,
+      "end": 980
+    },
+    {
+      "id": "FS-130",
+      "task": "Filter service",
+      "skill": "Service",
+      "site": "East works",
+      "start": 930,
+      "end": 980
+    }
+  ]
+}

@@ -17,7 +17,7 @@ async function loadEngine() {
   const [python, sources] = await Promise.all([
     window.loadPyodide({indexURL: runtimeURL}),
     Promise.all(names.map(async (name) => {
-      const response = await fetch(name);
+      const response = await fetch(name + "?rules=1");
       if (!response.ok) throw new Error("Could not load " + name);
       return response.text();
     })),
@@ -27,44 +27,93 @@ async function loadEngine() {
     "import json, sys",
     "sys.path.insert(0, '.')",
     "from day_plan import schedule",
-    "def run_report(jules, river):",
-    "    return json.dumps(schedule(jules, river))",
+    "def run_report(jules, river, rules, snapshot):",
+    "    return json.dumps(schedule(jules, river, json.loads(rules), json.loads(snapshot)))",
   ].join("\n"));
   return python.globals.get("run_report");
 }
 
 const el = id => document.getElementById(id);
-let engine, plan, changes = new Map();
-const time = minute => String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
-function review(only) {
-  const mode = el("filter").value;
-  const rows = plan.jobs.filter(j => only ? j.id===only : mode==="All jobs" || (mode==="Held jobs" ? !j.engineer : changes.has(j.id)));
-  el("review").innerHTML = rows.map(j => '<div class="record"><b>'+j.id+'</b><span>'+j.task+' · '+j.site+'</span><span>'+time(j.start)+'–'+time(j.end)+'</span><span>'+(changes.get(j.id) || j.engineer || j.reason)+'</span></div>').join("") || "<p>No jobs in this view.</p>";
+const fields = ["assignment", "max_calls", "travel_limit", "shift_end"];
+const key = "field-service-dispatch-planner.rules.v1";
+let engine, plan, snapshot = null, locked = null, applied = null;
+const time = n => String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+function node(tag, text, cls) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (cls) item.className = cls;
+  return item;
+}
+function rules() {
+  return Object.fromEntries(fields.map(k=>[k,k==="assignment"?el(k).value:Number(el(k).value)]));
+}
+const factory = rules();
+function valid(config) {
+  return config && fields.every(k=>[...el(k).options].some(o=>o.value===String(config[k])));
+}
+try { const saved=JSON.parse(localStorage.getItem(key)); if(valid(saved)) locked=saved; } catch {}
+function setRules(config) { for(const k of fields) el(k).value=config[k]; }
+function syncLock() {
+  el("unlock").hidden=!locked;
+  el("lock").disabled=!applied || JSON.stringify(applied)!==JSON.stringify(rules());
+  el("saved").textContent=locked?"Saved defaults apply to each new day in this browser.":"Save the rules after a successful run to reuse them in this browser.";
 }
 function draw() {
-  const placed=plan.jobs.filter(j=>j.engineer);
-  el("metrics").innerHTML=Object.entries({"SERVICE CALLS":plan.jobs.length,"PLACED":placed.length,"HELD":plan.jobs.length-placed.length,"TRAVEL MIN":placed.reduce((n,j)=>n+j.drive,0)}).map(([k,v])=>'<div><label>'+k+'</label><strong>'+v+'</strong></div>').join("");
-  const times=[...new Set(plan.jobs.map(j=>j.start))];
-  el("board").innerHTML='<div class="lane"><span>Crew</span>'+times.map(t=>'<span>'+time(t)+'</span>').join("")+'</div>'+plan.crew.map(name=>'<div class="lane"><b>'+name+'</b>'+times.map(t=>{
-    const j=placed.find(x=>x.engineer===name&&x.start===t);
-    return '<div class="slot">'+(j?'<button class="ticket '+j.skill+'" data-job="'+j.id+'">'+j.id+'<small>'+j.site+'</small></button>':'')+'</div>';
-  }).join("")+'</div>').join(""); review();
+  const placed=plan.jobs.filter(j=>j.engineer), held=plan.jobs.filter(j=>!j.engineer);
+  el("day").textContent=plan.date+(snapshot?" · Imported snapshot":" · Fictional service day");
+  const metrics=el("metrics"); metrics.replaceChildren();
+  for(const [title,n] of Object.entries({"SERVICE CALLS":plan.jobs.length,"PLACED":placed.length,"HELD":held.length,"TRAVEL MIN":placed.reduce((v,j)=>v+j.drive,0)})){
+    const item=node("div",""); item.append(node("label",title),node("strong",n));metrics.append(item);
+  }
+  const slots=[...new Set(plan.jobs.map(j=>j.start))], board=el("board");
+  board.style.setProperty("--slots",Math.max(1,slots.length));board.replaceChildren();
+  const head=node("div","","lane");head.append(node("span","Crew"),...slots.map(t=>node("span",time(t))));board.append(head);
+  for(const name of plan.crew){
+    const lane=node("div","","lane");lane.append(node("b",name));
+    for(const start of slots){
+      const cell=node("div","","slot"), j=placed.find(j=>j.engineer===name&&j.start===start);
+      if(j){
+        const ticket=node("button",j.id,"ticket "+j.skill);ticket.append(node("small",j.site));
+        ticket.onclick=()=>{el("jobTitle").textContent=j.task;el("jobInfo").textContent=[j.id,j.site,name,time(j.start)+"–"+time(j.end),j.drive+" min drive"].join(" · ");el("job").showModal();};
+        cell.append(ticket);
+      }
+      lane.append(cell);
+    }
+    board.append(lane);
+  }
+  el("remaining").textContent=held.length+" remaining";
+  el("review").replaceChildren(...held.map(j=>{
+    const row=node("div","","record");row.append(node("b",j.id),node("span",j.task+" · "+j.site),node("span",time(j.start)+"–"+time(j.end)),node("span",j.reason));return row;
+  }));
+  if(!held.length)el("review").append(node("p","Queue clear. No jobs are on hold."));
 }
-async function run() {
-  const inputs=[el("run"),el("jules"),el("river")]; inputs.forEach(x=>x.disabled=true);
+const controls=[...document.querySelectorAll("aside select, aside button, .snapshot input, .snapshot button")];
+async function run(incoming) {
+  const importing=incoming!==undefined;
+  const config=importing?(locked||factory):rules();
+  controls.forEach(x=>x.disabled=true);
   try {
-    if (!engine) engine=await loadEngine();
-    const next=JSON.parse(engine(el("jules").selectedIndex===1,el("river").selectedIndex===1));
-    changes=new Map();
-    if(plan) for(const j of next.jobs){const old=plan.jobs.find(x=>x.id===j.id);if(old.engineer!==j.engineer)changes.set(j.id,(old.engineer||"Held")+" → "+(j.engineer||"Held"));}
-    el("filter").value=plan?"Changed jobs":"Held jobs";
-    el("status").textContent=plan?changes.size+" assignments changed since the last run.":"Initial plan ready.";
-    plan=next;draw();
-  } catch(e){console.error(e);el("status").textContent="Could not run Python. Retry the plan.";}
-  finally {inputs.forEach(x=>x.disabled=false);}
+    if(!engine)engine=await loadEngine();
+    const next=JSON.parse(engine(importing?incoming.jules:el("jules").selectedIndex===1,
+      importing?incoming.river:el("river").selectedIndex===1,JSON.stringify(config),JSON.stringify(importing?incoming:snapshot)));
+    if(importing){
+      snapshot=incoming;setRules(config);el("jules").selectedIndex=Number(incoming.jules);el("river").selectedIndex=Number(incoming.river);
+    }
+    plan=next;applied=config;draw();el("status").textContent="Plan ready.";
+  } finally {controls.forEach(x=>x.disabled=false);syncLock();}
 }
-el("run").onclick=run;
-el("filter").onchange=()=>plan&&review();
-el("board").onclick=e=>{const job=e.target.closest("[data-job]");if(job){el("filter").value="All jobs";review();const row=[...el("review").children].find(r=>r.firstChild.textContent===job.dataset.job);row.scrollIntoView({block:"center"});row.style.background="#e0f1eb";}};
-for (const id of ["river","jules"]) el(id).onchange=()=>el("status").textContent="Crew record changed. Rerun to apply.";
-run();
+el("lock").onclick=()=>{try{localStorage.setItem(key,JSON.stringify(applied));locked=applied;syncLock();}catch{el("saved").textContent="This browser could not save defaults.";}};
+el("unlock").onclick=()=>{try{localStorage.removeItem(key);locked=null;syncLock();}catch{el("saved").textContent="Could not clear defaults.";}};
+for(const id of [...fields,"river","jules"])el(id).onchange=()=>{syncLock();el("status").textContent="Rerun to apply your edits.";};
+const rerun=()=>run().catch(()=>{el("status").textContent="Could not run Python. Retry the plan.";});
+el("run").onclick=rerun;
+async function loadSnapshot(read) {
+  try{
+    const data=JSON.parse(await read());
+    if(!data || typeof data.jules!=="boolean" || typeof data.river!=="boolean")throw Error();
+    await run(data); el("fileStatus").textContent="Snapshot loaded.";
+  }catch{el("fileStatus").textContent="Could not load this snapshot. Check the example format.";}
+}
+el("example").onclick=()=>loadSnapshot(async()=>{const res=await fetch("example-snapshot.json");if(!res.ok)throw Error();return res.text();});
+el("file").onchange=()=>{const file=el("file").files[0];el("file").value="";if(file)loadSnapshot(()=>{if(file.size>500000)throw Error();return file.text();});};
+setRules(locked||factory);syncLock();rerun();
