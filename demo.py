@@ -14,10 +14,19 @@ def candidate(engineer, qualified, available, drive):
                             added_waiting_minutes=0, preference_mismatch=False)
 
 
+def inspection_plan(specialist_available):
+    eligible, _ = rank_candidates([
+        candidate("River", False, True, 4),
+        candidate("Jules", True, specialist_available, 18),
+    ])
+    if not eligible:
+        return {"engineer": None, "drive_minutes": 0}
+    selected = eligible[0]
+    return {"engineer": selected.engineer_id, "drive_minutes": selected.additional_drive_minutes}
+
+
 def replay(specialist_available):
-    eligible, excluded = rank_candidates([candidate("River", False, True, 4),
-                                          candidate("Jules", True, specialist_available, 18)])
-    return eligible[0].engineer_id if eligible else "Held"
+    return inspection_plan(specialist_available)["engineer"] or "Held"
 
 
 if __name__ == "__main__":

@@ -2,9 +2,13 @@
 
 A Python decision engine for field dispatch. It checks who can take a job, records why a technician was excluded, and ranks the eligible candidates.
 
-![A compressor inspection is held at 08:00 and assigned to Jules at 09:15.](dispatch-replay.png)
+[**Run the scheduler in your browser**](https://skybeams.github.io/field-service-dispatch-planner/)
 
-## Run the replay
+The initial report holds the inspection. Set Jules’s availability to **Available** and select **Rerun plan** to see who gets the call and how much travel it adds.
+
+[![Open the live dispatcher report. One inspection is assigned to Jules with 18 minutes of travel.](dispatcher-report.jpg)](https://skybeams.github.io/field-service-dispatch-planner/)
+
+## Run the replay locally
 
 With Python 3.10 or newer, run these commands from the repository root. Both use the standard library.
 
