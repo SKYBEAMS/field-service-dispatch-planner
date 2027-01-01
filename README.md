@@ -6,6 +6,8 @@
 
 Dispatch 30 booked customer calls across six technicians. Bring Jules on shift, verify River’s controls certificate and rerun. Open any ticket to see who took it and why a tough-job exception applied.
 
+Bookings are processed by start time, then by unique booking ID in ascending text order. Reordering the same rows in an import leaves assignments, held calls and estimated drive time unchanged.
+
 ## Try the operating choices
 
 With both crew corrections applied, open **Operating rules** and set **Maximum drive per call** to **15 minutes**. Rerun after each choice.
