@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from day_plan import DEFAULTS, schedule
+from day_plan import DEFAULTS, OPTIONS, sample_day, schedule
 
 
 class DayRules(unittest.TestCase):
@@ -40,6 +40,27 @@ class DayRules(unittest.TestCase):
         self.assertEqual(run("fuel"), (28, 232))
         self.assertEqual(run("fuel"), run("fuel"))
 
+    def test_equal_start_times_ignore_import_order(self):
+        day = sample_day()
+        jobs = day["jobs"].copy()
+        # Swap FS-107 and FS-110, both booked for 09:30.
+        jobs[6], jobs[9] = jobs[9], jobs[6]
+        for mode in OPTIONS["assignment"]:
+            rules = {"assignment": mode, "travel_limit": 15}
+            expected = schedule(True, True, rules, day)
+            for order, rows in (("swap", jobs), ("reverse", day["jobs"][::-1])):
+                with self.subTest(mode=mode, order=order):
+                    self.assertEqual(schedule(True, True, rules, dict(day, jobs=rows)), expected)
+
+    def test_equal_start_competition_uses_booking_id(self):
+        day = sample_day()
+        # Jules is the only cooling specialist. Only one of these jobs fits.
+        appointment = day["jobs"][0]
+        day["jobs"] = [dict(appointment, id=key) for key in ("B", "A")]
+        jobs = schedule(True, True, snapshot=day)["jobs"]
+        self.assertEqual([(j["id"], j["engineer"]) for j in jobs], [("A", "Jules"), ("B", None)])
+        self.assertEqual([j["id"] for j in day["jobs"]], ["B", "A"])
+
     def test_named_exception_only_relaxes_experience(self):
         day = {"date": "2026-06-16", "river": False, "jules": False, "jobs": [
             {"id": "A", "task": "Panel rebuild", "skill": "Controls", "site": "Lake depot",
@@ -55,7 +76,6 @@ class DayRules(unittest.TestCase):
         self.assertIsNone(first(True)["engineer"])
 
     def test_old_snapshots_and_saved_policies(self):
-        from day_plan import sample_day
         day = sample_day()
         for job in day["jobs"]:
             job.pop("tough")

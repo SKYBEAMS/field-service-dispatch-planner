@@ -158,7 +158,8 @@ def schedule(jules=False, river=False, rules=None, snapshot=None):
     names = tuple(CREW)
     initial = Plan(tuple(Route(450, zone, 0) for _, zone in CREW.values()), 0, 0, ())
     work, blockers = [], []
-    for booking in sorted(data["jobs"], key=lambda j: j["start"]):
+    # Equal-time calls must enter the search in the same order on every import.
+    for booking in sorted(data["jobs"], key=lambda j: (j["start"], j["id"])):
         reasons = [qualification(booking, n, policy, jules, river) for n in names]
         eligible = [i for i, reason in enumerate(reasons) if reason is None]
         work.append((booking, SITES.index(booking["site"]), eligible))

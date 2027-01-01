@@ -17,7 +17,7 @@ async function loadEngine() {
   const [python, sources] = await Promise.all([
     window.loadPyodide({indexURL: runtimeURL}),
     Promise.all(names.map(async (name) => {
-      const response = await fetch(name + "?rules=2");
+      const response = await fetch(name + "?rules=3");
       if (!response.ok) throw new Error("Could not load " + name);
       return response.text();
     })),
